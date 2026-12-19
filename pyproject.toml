@@ -1,0 +1,25 @@
+[project]
+name = "gojeung-check"
+version = "0.1.0"
+description = "근대 한국사 시놉시스 고증 점검 RAG 프로토타입"
+requires-python = ">=3.11"
+dependencies = [
+    "chromadb",
+    "huggingface-hub",
+    "langgraph",
+    "numpy",
+    "onnxruntime",
+    "openai>=3.72.0",
+    "pydantic",
+    "python-dotenv",
+    "rank-bm25",
+    "streamlit",
+    "tokenizers",
+]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

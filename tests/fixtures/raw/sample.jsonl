@@ -1,0 +1,3 @@
+{"title":"예시 문서 A","text":"첫 번째 문서의 원문입니다.\n\n두 번째 문단입니다.","url":"https://example.org/a","source_type":"encyclopedia","evidence_type":"scholarly","event_date_start":"1894-07","event_date_end":"1896-02","valid_from":null,"valid_to":null,"published_at":null,"region":"조선","topic":["제도"],"license":"example-license","attribution":"예시 출처 A"}
+{"title":"예시 문서 B","text":"# 첫 절\n\n첫 절의 원문입니다.\n\n# 둘째 절\n\n둘째 절의 원문입니다.","url":"https://example.org/b","source_type":"other","event_date_start":"1894-99","topic":["생활사"],"license":"example-license"}
+{"title":"예시 문서 C","text":"제목과 메타데이터가 일부 빠진 예시 문서입니다."}
