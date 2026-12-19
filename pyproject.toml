@@ -4,8 +4,11 @@ version = "0.1.0"
 description = "근대 한국사 시놉시스 고증 점검 RAG 프로토타입"
 requires-python = ">=3.11"
 dependencies = [
+    "asyncpg>=0.32.0",
     "chromadb",
     "huggingface-hub",
+    "langchain-postgres>=0.0.19",
+    "langchain-upstage>=0.7.7",
     "langgraph",
     "numpy",
     "onnxruntime",

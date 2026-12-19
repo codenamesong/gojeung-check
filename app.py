@@ -5,6 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from src.api import check
+from src.rag_qa import render_qa_page
 from src.schemas import CheckResult, Claim
 
 
@@ -125,16 +126,20 @@ def main() -> None:
     if st.button("고증 점검", type="primary", use_container_width=True):
         if not synopsis.strip():
             st.error("시놉시스를 입력해 주세요.")
+            render_qa_page()
             return
         try:
             with st.spinner("원문을 검색하고 근거를 확인하는 중입니다..."):
                 result = check(synopsis, period_hint.strip() or None)
         except Exception as exc:
             st.error(f"점검 중 오류가 발생했습니다: {exc}")
+            render_qa_page()
             return
         st.session_state.result = result
     if "result" in st.session_state:
         render_result(st.session_state.result)
+    st.divider()
+    render_qa_page()
 
 
 if __name__ == "__main__":

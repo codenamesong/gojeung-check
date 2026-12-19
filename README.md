@@ -31,6 +31,7 @@ Python 3.11 이상과 `uv`가 필요합니다. 프로젝트 루트에서 실행�
 uv sync
 Copy-Item .env.example .env
 # .env의 UPSTAGE_API_KEY= 오른쪽에 본인의 Upstage 키를 직접 입력
+# 자료 질문 기능을 쓸 경우 SUPABASE_DB_URL= 오른쪽에 Supabase PostgreSQL 연결 주소를 입력
 uv run python -m scripts.download_embedding_model
 uv run python -m scripts.build_index
 uv run python -m scripts.import_wikipedia  # 승인된 위키백과 문서 5건을 보조 자료로 갱신
@@ -64,6 +65,21 @@ ED01은 사용자 검토에 따라 부산 경유를 단정하지 않는 문장�
 1차 마무리로 dev 골드 5건과 신규 시놉시스 5건을 각 1회 확인했습니다. 실행 결과와 비용은 [최종 시놉시스 점검](eval/results/final_acceptance_2026-12-19.md)에 기록했습니다. 최종 코드와 공개 dev 전용 평가 데이터에 대해 전체 테스트 87개가 통과했습니다. 원문 인용이 포함된 상세 실행 JSON은 로컬에서만 보관합니다.
 
 Upstage의 G06·G28 오류와 [근거 분류·인용 수정 후 검증](eval/results/diagnosis_upstage_after_span.md)을 기록했습니다. 진단을 다시 실행하는 `eval/trace_dev.py --ids ...`는 지정한 dev 사례마다 실제 Upstage API를 호출합니다.
+
+## RAG 적용
+
+- 적재한 문서: 카이로선언문(1943년 11월 27일) 발췌, `data/rag/cairo_declaration_excerpt.txt`. 출처와 이용 표시는 [`data/rag/SOURCE.md`](data/rag/SOURCE.md)에 기록했습니다.
+- 청크 개수: 빈 줄 기준 문단 3개. Supabase의 `gojeung_assignment_chunks` 테이블을 사용하며 기존 로컬 Chroma 색인은 건드리지 않습니다.
+- 답이 있는 질문 1: `카이로선언은 조선의 독립에 대해 어떤 결의를 밝혔나요?`
+- 답이 있는 질문 2: `카이로선언문은 언제 발표됐나요?`
+- 답이 없는 질문: `카이로선언에서 독립 후 첫 대한민국 대통령을 정했나요?`
+- 실행 화면:
+
+![답이 있는 질문 1](images/rag-q1.png)
+![답이 있는 질문 2](images/rag-q2.png)
+![답이 없는 질문](images/rag-q3.png)
+
+- 막힌 곳: 로컬 Supabase 적재와 세 질문 검증은 완료했습니다. 공개 앱 반영 후 Streamlit Secrets에 `SUPABASE_DB_URL`을 추가해야 공개 앱에서도 자료 검색이 됩니다. 값은 GitHub에 올리지 않습니다.
 
 ## 안전 규칙
 
