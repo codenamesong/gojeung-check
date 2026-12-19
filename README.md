@@ -69,7 +69,7 @@ Upstage의 G06·G28 오류와 [근거 분류·인용 수정 후 검증](eval/res
 ## RAG 적용
 
 - 적재한 문서: 카이로선언문(1943년 11월 27일) 발췌, `data/rag/cairo_declaration_excerpt.txt`. 출처와 이용 표시는 [`data/rag/SOURCE.md`](data/rag/SOURCE.md)에 기록했습니다.
-- 청크 개수: 빈 줄 기준 문단 3개. Supabase의 `gojeung_assignment_chunks` 테이블을 사용하며 기존 로컬 Chroma 색인은 건드리지 않습니다.
+- 청크 개수: 빈 줄 기준 문단 3개. Supabase의 `gojeung_assignment_chunks_v2` 테이블을 사용하며 기존 로컬 Chroma 색인은 건드리지 않습니다.
 - 답이 있는 질문 1: `카이로선언은 조선의 독립에 대해 어떤 결의를 밝혔나요?`
 - 답이 있는 질문 2: `카이로선언문은 언제 발표됐나요?`
 - 답이 없는 질문: `카이로선언에서 독립 후 첫 대한민국 대통령을 정했나요?`

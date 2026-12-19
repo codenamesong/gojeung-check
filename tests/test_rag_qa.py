@@ -7,6 +7,9 @@ from langchain_core.documents import Document
 
 from src.rag_qa import (
     EXAMPLE_QUESTIONS,
+    PASSAGE_EMBEDDING_MODEL,
+    QUERY_EMBEDDING_MODEL,
+    UpstageEmbeddingService,
     answer_question,
     load_paragraph_documents,
     split_paragraphs,
@@ -27,6 +30,22 @@ def test_split_paragraphs_ignores_repeated_blank_lines(tmp_path: Path) -> None:
     document.write_text("첫 문단\n\n\n둘째 문단\n", encoding="utf-8")
 
     assert split_paragraphs(document.read_text(encoding="utf-8")) == ["첫 문단", "둘째 문단"]
+
+
+def test_upstage_embedding_uses_passage_and_query_models() -> None:
+    calls = []
+
+    def create(**kwargs):
+        calls.append(kwargs)
+        return SimpleNamespace(data=[SimpleNamespace(index=0, embedding=[0.1, 0.2])])
+
+    service = UpstageEmbeddingService.__new__(UpstageEmbeddingService)
+    service.client = SimpleNamespace(embeddings=SimpleNamespace(create=create))
+
+    assert service.embed_documents(["문단"]) == [[0.1, 0.2]]
+    assert service.embed_query("질문") == [0.1, 0.2]
+    assert calls[0]["model"] == PASSAGE_EMBEDDING_MODEL
+    assert calls[1]["model"] == QUERY_EMBEDDING_MODEL
 
 
 def test_answer_includes_only_source_paragraphs_selected_by_model() -> None:

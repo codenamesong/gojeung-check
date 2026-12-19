@@ -14,8 +14,8 @@ import asyncpg
 import streamlit as st
 from dotenv import dotenv_values
 from langchain_core.documents import Document
+from langchain_core.embeddings import Embeddings
 from langchain_postgres import Column, PGEngine, PGVectorStore
-from langchain_upstage import UpstageEmbeddings
 from openai import OpenAI
 from pydantic import BaseModel, Field
 
@@ -24,8 +24,9 @@ from src.llm import UPSTAGE_BASE_URL, UpstageLLM
 
 
 DOCUMENT_PATH = PROJECT_ROOT / "data" / "rag" / "cairo_declaration_excerpt.txt"
-TABLE_NAME = "gojeung_assignment_chunks"
-EMBEDDING_MODEL = "solar-embedding-2"
+TABLE_NAME = "gojeung_assignment_chunks_v2"
+QUERY_EMBEDDING_MODEL = "solar-embedding-2-query"
+PASSAGE_EMBEDDING_MODEL = "solar-embedding-2-passage"
 VECTOR_SIZE = 1024
 TOP_K = 4
 SOURCE_TITLE = "카이로선언문 (1943년 11월 27일)"
@@ -141,16 +142,27 @@ def _delete_indexed_source(plain_url: str) -> None:
     asyncio.run(delete())
 
 
-def _embedding_service() -> UpstageEmbeddings:
+class UpstageEmbeddingService(Embeddings):
+    """기존 OpenAI 호환 클라이언트로 Upstage 임베딩을 호출한다."""
+
+    def __init__(self, api_key: str) -> None:
+        self.client = OpenAI(api_key=api_key, base_url=UPSTAGE_BASE_URL, max_retries=3, timeout=60.0)
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        response = self.client.embeddings.create(model=PASSAGE_EMBEDDING_MODEL, input=texts)
+        ordered = sorted(response.data, key=lambda item: item.index)
+        return [list(item.embedding) for item in ordered]
+
+    def embed_query(self, text: str) -> list[float]:
+        response = self.client.embeddings.create(model=QUERY_EMBEDDING_MODEL, input=[text])
+        return list(response.data[0].embedding)
+
+
+def _embedding_service() -> UpstageEmbeddingService:
     key = _secret("UPSTAGE_API_KEY")
     if not key:
         raise ValueError("로컬 .env 또는 Streamlit Secrets에 UPSTAGE_API_KEY를 설정해 주세요.")
-    return UpstageEmbeddings(
-        model=EMBEDDING_MODEL,
-        api_key=key,
-        base_url=UPSTAGE_BASE_URL,
-        max_retries=3,
-    )
+    return UpstageEmbeddingService(api_key=key)
 
 
 _store: PGVectorStore | None = None
