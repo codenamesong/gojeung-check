@@ -80,7 +80,7 @@ resolve_period → extract_claims ─(모호)→ ask_clarification(→ END 또�
 1. **extract_claims**: 시놉시스에서 검증 가능한 역사 설정과 허구 설정 여부를 구조화 출력(JSON schema)으로 추출. 가상 인물의 존재·개인 이력을 사실 주장으로 만들지 않고, 직업·제도·사회관계·행동이 해당 시대·장소에서 가능했는지 검증할 수 있게 표현한다. 직업 등 평가 수식어가 붙은 핵심 설정은 수식어와 검증 대상을 구분한다. 각 claim에 `search_terms`(짧은 핵심어 목록)를 두어 claim 문장과 검색 질의를 분리한다. 법적 지위와 사회 관행처럼 서로 다른 사실은 따로 추출하며, 해석과 추정은 `assumptions`에 분리해 사실로 취급하지 않는다.
 2. **resolve_period**: 시기와 정밀도를 확정. 판정에 영향을 주는 모호성이면 `needs_clarification`을 만든다.
    봄·여름·가을은 해당 월 구간으로 해석하고, 연도를 넘는 겨울 표현은 월을 되묻는다.
-3. **retrieve**: claim별 하이브리드 검색. BM25 + 벡터 → RRF 결합 → 시기 필터. 기본 top-k(8) 후보 안에서 구체적 개념 동의어·한자 표기와 지역이 함께 등장하는 검색, 핵심어 검색, claim 전체 검색의 후보를 결합한다. 기관·제도의 존재·운영 및 변동 질문에는 이전·이후의 관련 개시·폐지 등 기록을 방향별 최대 2개씩 추가한다. 직접 근거가 없으면 추가 검색 후보 최대 4개를 평가하고 동일 개념의 다른 claim 후보 최대 2개를 독립적으로 평가한다. 날짜·지역만 겹치는 위키백과 자료는 검색 결과로 반환하지 않고, 직접 근거가 없을 때 별도 자료에서 최대 2개를 보조 검색한다.
+3. **retrieve**: claim별 하이브리드 검색. Supabase PostgreSQL 전문 검색 + 벡터 검색 → RRF 결합 → 시기 필터. 기본 top-k(8) 후보 안에서 구체적 개념 동의어·한자 표기와 지역이 함께 등장하는 검색, 핵심어 검색, claim 전체 검색의 후보를 결합한다. 기관·제도의 존재·운영 및 변동 질문에는 이전·이후의 관련 개시·폐지 등 기록을 방향별 최대 2개씩 추가한다. 직접 근거가 없으면 추가 검색 후보 최대 4개를 평가하고 동일 개념의 다른 claim 후보 최대 2개를 독립적으로 평가한다. 날짜·지역만 겹치는 위키백과 자료는 검색 결과로 반환하지 않고, 직접 근거가 없을 때 별도 자료에서 최대 2개를 보조 검색한다.
 4. **grade_evidence**: 각 청크가 claim을 `supports|contradicts|context|irrelevant` 중 무엇으로 다루는지 판정. 모델은 원문 문장 ID를 고르고 코드는 그 문장을 인용한다. `irrelevant`는 버린다. (관련 문서 ≠ 근거)
 5. **judge**: 남은 근거로 verdict, reason, conditions, limitations, alternatives 생성.
 6. **verify_guardrails**: 코드로 강제 (AGENTS.md 절대 규칙 1~5). 위반 시 verdict를 낮추거나 근거를 제거. 위키백과 단독 지지·반대는 사실 판정의 확정 근거가 될 수 없으며, 연도만 알려진 기록은 특정 월을 지지할 수 없다. 독립 출처의 상충 관계는 보존한다.
@@ -115,10 +115,11 @@ resolve_period → extract_claims ─(모호)→ ask_clarification(→ END 또�
 - 한국사연대기 파일데이터는 `data/processed/chronicle_local_reference.sqlite3`에서 자료를 찾는 로컬 조사 목록으로만 관리한다. 본문에 1910~1945년 숫자가 언급된 사실은 해당 시기에 사건이 일어났다는 뜻이 아니다. `mentioned_years`는 검색 후보를 찾기 위한 메타데이터이며 사건일로 색인하거나 자동 판정 파이프라인에 넣지 않는다. 원문·해설의 라이선스가 확인되고 개별 사건일을 검토하기 전까지는 사용자가 직접 열람하는 후보 자료다.
 
 ## 7. 검색
-- BM25: `rank_bm25` 또는 동등 구현. 한국어는 형태소 분석 없이 시작하고(문자 n-gram 또는 공백 토큰), 필요 시 개선한다.
-- 한자 혼용 원문은 인용용 `text`를 보존한다. 사용자 제공 한국역사용어시소러스의 한글·한자 대응으로 BM25용 검색 사본에 한글 독음을 붙이고, 검색어의 역사 용어는 한자 별칭으로도 찾는다. 다의어 독음은 틀릴 수 있으므로 원문을 덮어쓰지 않는다.
-- 벡터: 임베딩 모델은 설정으로 교체 가능(`EMBEDDING_MODEL`). 벡터 저장소는 Chroma(로컬 persistent).
-- 결합: Reciprocal Rank Fusion(k=60).
+- 배포 검색은 Upstage `solar-embedding-2-query`/`solar-embedding-2-passage`로 임베딩하고 Supabase pgvector의 전용 `gojeung_history_chunks_v1` 테이블을 사용한다. 다른 과제 자료 테이블과 섞지 않는다.
+- Supabase `PGVectorStore`의 하이브리드 검색으로 PostgreSQL 전문 검색과 벡터 검색을 결합하고 RRF(k=60)를 적용한다. 원문 청크와 날짜 메타데이터를 보존해 기간 필터를 검색 결과에 적용한다.
+- 오프라인 평가 도구는 로컬 임베딩·Chroma를 계속 사용할 수 있지만 Streamlit 고증 점검 런타임은 로컬 모델 파일에 의존하지 않는다.
+- 한자 혼용 원문은 인용용 `text`를 보존한다. 사용자 제공 한국역사용어시소러스의 한글·한자 대응으로 검색 사본을 보강하며, 원문은 덮어쓰지 않는다.
+- 리랭커는 1차 범위에서 제외. 검색 범위 확장의 효과를 dev에서 확인한 뒤 필요하면 검토한다.
 - 리랭커는 1차 범위에서 제외. 검색 범위 확장의 효과를 dev에서 확인한 뒤 필요하면 검토한다.
 
 ## 8. 평가
@@ -152,7 +153,7 @@ resolve_period → extract_claims ─(모호)→ ask_clarification(→ END 또�
 - UI는 `check()`가 돌려주는 JSON만 사용한다. 비즈니스 로직 금지.
 
 ## 10. 기술 스택
-Python 3.11+, uv, LangGraph, Pydantic, Chroma, rank_bm25, Streamlit, pytest. LLM/임베딩 공급자는 `.env`로 선택(`src/llm.py`에서 추상화).
+Python 3.11+, uv, LangGraph, Pydantic, Supabase pgvector, Streamlit, pytest. LLM 호출은 `src/llm.py`에서 추상화하고, 배포 임베딩은 Upstage API를 사용한다.
 
 ## 11. 비기능
 - 재현성: 설정(`config.py`)에 모델명, top-k, 시드를 모은다.

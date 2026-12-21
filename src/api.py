@@ -6,24 +6,20 @@ from functools import lru_cache
 from typing import Any
 
 from src.config import load_config
-from src.embeddings import LOCAL_MODEL_ID, LocalE5Embeddings
 from src.graph import build_graph, outside_scope_result
 from src.llm import LLMClient, UpstageLLM
 from src.nodes.period import outside_scope, resolve_period
 from src.people_reference import INDEX_NAME
-from src.retrieve import build_index
 from src.schemas import CheckResult
+from src.supabase_history import get_historical_index
 from src.wiki_reference import with_wikipedia
 
 
 @lru_cache(maxsize=1)
 def _runtime() -> tuple[LLMClient, Any]:
     config = load_config()
-    if config.embedding_model != LOCAL_MODEL_ID:
-        raise ValueError(f"지원하지 않는 로컬 임베딩 모델: {config.embedding_model}")
     llm = UpstageLLM(model=config.llm_model)
-    embedder = LocalE5Embeddings()
-    index = build_index(embedder, embedding_model=config.embedding_model)
+    index = get_historical_index()
     index = with_wikipedia(index, config.raw_data_dir / "reference" / "wikipedia.jsonl", config.processed_data_dir / INDEX_NAME)
     return llm, index
 

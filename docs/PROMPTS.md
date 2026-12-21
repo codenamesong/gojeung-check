@@ -39,16 +39,17 @@ data/raw/ 아래 파일을 읽어 data/processed/chunks.jsonl을 만드는 파�
 완료 조건: pytest 통과. 실제 데이터는 제가 data/raw/에 직접 넣습니다.
 ```
 
-## P2. 하이브리드 검색
+## P2. Supabase 하이브리드 검색
 ```
-src/retrieve.py를 작성해 주세요 (SPEC 7장).
+src/supabase_history.py를 작성하고 Streamlit 고증 점검에서 사용해 주세요 (SPEC 7장).
 
-- chunks.jsonl로 BM25 인덱스와 Chroma 벡터 인덱스를 만드는 build_index().
-- search(query, period=None, top_k=8): BM25 + 벡터를 RRF(k=60)로 결합하고 시기 필터를 적용.
+- Upstage 임베딩과 Supabase PGVectorStore를 사용합니다. 기존 과제 자료 테이블과 분리된 `gojeung_history_chunks_v1` 테이블에 적재합니다.
+- `scripts/build_supabase_history_index.py`가 로컬 `chunks.jsonl`을 배치 적재하고 결정적 ID로 재실행 시 중복을 막습니다.
+- `search(query, period=None, top_k=8)`: Supabase 전문 검색 + 벡터 검색을 RRF(k=60)로 결합하고 시기 필터를 적용.
 - 시기 필터: claim 기간과 청크의 event_date 또는 valid 범위가 겹치면 통과, 날짜가 모두 null이면 통과(단 결과에 date_unknown=True 표시).
-- 임베딩 함수는 주입 가능하게 하고, 테스트에서는 결정적 가짜 임베딩을 사용(외부 API 호출 금지).
+- 검색 모듈 테스트에서는 가짜 저장소를 주입해 외부 API 호출 없이 기간 필터와 검색 결과 변환을 확인합니다.
 
-테스트(tests/test_retrieve.py)
+테스트(tests/test_supabase_history.py)
 - 같은 사실의 연도만 다른 두 청크로 시기 필터가 결과를 바꾸는지
 - 날짜 null 청크 처리
 - RRF 순서
