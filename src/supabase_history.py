@@ -34,7 +34,7 @@ _cached_identity: str | None = None
 
 
 async def _table_exists(database_url: str) -> bool:
-    connection = await asyncpg.connect(database_url, ssl="require")
+    connection = await asyncpg.connect(database_url, ssl="require", timeout=10)
     try:
         return await connection.fetchval("SELECT to_regclass($1)", f"public.{TABLE_NAME}") is not None
     finally:
@@ -186,7 +186,7 @@ def existing_chunk_hashes(
     """이미 적재된 전용 테이블 청크의 내용 해시를 확인한다."""
 
     async def read() -> dict[str, str | None]:
-        connection = await asyncpg.connect(database_url, ssl="require")
+        connection = await asyncpg.connect(database_url, ssl="require", timeout=10)
         try:
             query = (
                 f"SELECT langchain_id::text AS id, metadata->>'_content_sha256' AS digest "

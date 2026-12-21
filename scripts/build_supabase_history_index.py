@@ -70,9 +70,9 @@ def build_index(chunks_path: Path | None = None) -> tuple[int, int]:
             for position in new_positions:
                 existing[ids[position]] = hashes[position]
         processed += len(chunks)
-        print(f"{processed}개 확인 · {inserted_or_updated}개 추가/갱신 · {unchanged}개 변경 없음")
+        print(f"{processed}개 확인 · {inserted_or_updated}개 추가/갱신 · {unchanged}개 변경 없음", flush=True)
 
-    print(f"완료: {TABLE_NAME}에 {processed}개 청크 확인")
+    print(f"완료: {TABLE_NAME}에 {processed}개 청크 확인", flush=True)
     return inserted_or_updated, unchanged
 
 
