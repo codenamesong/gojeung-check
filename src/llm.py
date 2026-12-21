@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
+import os
 from typing import Any
 from typing import TypeVar
 
+import streamlit as st
 from dotenv import dotenv_values
 from pydantic import BaseModel
 from openai import OpenAI
@@ -37,6 +39,21 @@ class LLMClient(ABC):
 UPSTAGE_BASE_URL = "https://api.upstage.ai/v1"
 
 
+def _upstage_api_key() -> str | None:
+    """환경변수, 프로젝트 .env, 배포 Streamlit Secrets에서 키를 읽는다."""
+    value = os.getenv("UPSTAGE_API_KEY")
+    if value and value.strip():
+        return value.strip()
+    local_value = dotenv_values(PROJECT_ROOT / ".env").get("UPSTAGE_API_KEY")
+    if isinstance(local_value, str) and local_value.strip():
+        return local_value.strip()
+    try:
+        secret_value = st.secrets.get("UPSTAGE_API_KEY")
+    except Exception:
+        return None
+    return secret_value.strip() if isinstance(secret_value, str) and secret_value.strip() else None
+
+
 def _strict_schema(value: Any) -> Any:
     """Pydantic 스키마의 모든 객체를 Upstage 구조화 출력 규칙에 맞춘다."""
     if isinstance(value, dict):
@@ -59,11 +76,11 @@ class UpstageLLM(LLMClient):
         if client is not None:
             self.client = client
         else:
-            api_key = dotenv_values(PROJECT_ROOT / ".env").get("UPSTAGE_API_KEY")
-            if not api_key or not api_key.strip():
-                raise RuntimeError(".env에 UPSTAGE_API_KEY를 입력해야 Upstage를 호출할 수 있습니다.")
+            api_key = _upstage_api_key()
+            if not api_key:
+                raise RuntimeError("환경변수, .env 또는 Streamlit Secrets에 UPSTAGE_API_KEY를 설정해야 Upstage를 호출할 수 있습니다.")
             self.client = OpenAI(
-                api_key=api_key.strip(), base_url=UPSTAGE_BASE_URL,
+                api_key=api_key, base_url=UPSTAGE_BASE_URL,
                 max_retries=0, timeout=60.0,
             )
 

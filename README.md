@@ -39,7 +39,7 @@ uv run python -m scripts.run_check "1923년 5월 진주에서 형평사 창립 �
 uv run streamlit run app.py
 ```
 
-`LLM_MODEL`의 기본값은 Upstage `solar-pro-4`, `EMBEDDING_MODEL`은 로컬 `intfloat/multilingual-e5-small`입니다. 현재 다른 임베딩 모델명은 오류로 처리하며, E5는 로컬 CPU에서 실행하므로 임베딩 API 요금이 없습니다. LLM 요청은 Upstage 주소로만 보내며, `.env`에 `UPSTAGE_API_KEY`가 없으면 호출 전에 중단합니다. 설치된 `openai` 패키지는 Upstage가 공식 안내하는 호환 SDK로만 사용합니다. API 키는 `.env`에만 보관하고 대화·코드·로그에 붙여 넣지 마세요. 색인은 중단 후 같은 명령으로 재개할 수 있습니다.
+`LLM_MODEL`의 기본값은 Upstage `solar-pro-4`, `EMBEDDING_MODEL`은 로컬 `intfloat/multilingual-e5-small`입니다. 현재 다른 임베딩 모델명은 오류로 처리하며, E5는 로컬 CPU에서 실행하므로 임베딩 API 요금이 없습니다. LLM 요청은 Upstage 주소로만 보냅니다. 키는 로컬에서는 `.env`, 배포 앱에서는 Streamlit Secrets의 `UPSTAGE_API_KEY`로 읽습니다. 설치된 `openai` 패키지는 Upstage가 공식 안내하는 호환 SDK로만 사용합니다. API 키를 대화·코드·로그·Git에 넣지 마세요. 색인은 중단 후 같은 명령으로 재개할 수 있습니다.
 
 Git에는 `.env.example`만 포함합니다. `.env`, API 키, 원본 ZIP, 처리 인덱스, 호출별 JSON 결과, holdout 골드는 `.gitignore`에서 제외합니다.
 
