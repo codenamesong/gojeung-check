@@ -115,7 +115,7 @@ resolve_period → extract_claims ─(모호)→ ask_clarification(→ END 또�
 - 한국사연대기 파일데이터는 `data/processed/chronicle_local_reference.sqlite3`에서 자료를 찾는 로컬 조사 목록으로만 관리한다. 본문에 1910~1945년 숫자가 언급된 사실은 해당 시기에 사건이 일어났다는 뜻이 아니다. `mentioned_years`는 검색 후보를 찾기 위한 메타데이터이며 사건일로 색인하거나 자동 판정 파이프라인에 넣지 않는다. 원문·해설의 라이선스가 확인되고 개별 사건일을 검토하기 전까지는 사용자가 직접 열람하는 후보 자료다.
 
 ## 7. 검색
-- 배포 검색은 Upstage `solar-embedding-2-query`/`solar-embedding-2-passage`로 임베딩하고 Supabase pgvector의 전용 `gojeung_history_chunks_v1` 테이블을 사용한다. 다른 과제 자료 테이블과 섞지 않는다.
+- 배포 검색은 Upstage `solar-embedding-2-query`/`solar-embedding-2-passage`로 임베딩하고 Supabase pgvector의 전용 `gojeung_history_chunks_v1` 테이블을 사용한다. 다른 과제 자료 테이블과 섞지 않는다. 배포 데이터는 연도·주제별 층화 표본이며 문서별 청크 묶음과 당대 기록을 보존한다.
 - Supabase `PGVectorStore`의 하이브리드 검색으로 PostgreSQL 전문 검색과 벡터 검색을 결합하고 RRF(k=60)를 적용한다. 원문 청크와 날짜 메타데이터를 보존해 기간 필터를 검색 결과에 적용한다.
 - 오프라인 평가 도구는 로컬 임베딩·Chroma를 계속 사용할 수 있지만 Streamlit 고증 점검 런타임은 로컬 모델 파일에 의존하지 않는다.
 - 한자 혼용 원문은 인용용 `text`를 보존한다. 사용자 제공 한국역사용어시소러스의 한글·한자 대응으로 검색 사본을 보강하며, 원문은 덮어쓰지 않는다.

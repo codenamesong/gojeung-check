@@ -18,6 +18,7 @@ from src.supabase_history import (
 
 
 BATCH_SIZE = 64
+DEFAULT_SOURCE_NAME = "chunks_supabase_10k.jsonl"
 
 
 def _batches(path: Path) -> Iterator[list[Chunk]]:
@@ -37,9 +38,12 @@ def _batches(path: Path) -> Iterator[list[Chunk]]:
 def build_index(chunks_path: Path | None = None) -> tuple[int, int]:
     """청크를 결정적 ID로 적재해 재실행 시 같은 행을 중복 생성하지 않는다."""
     config = load_config()
-    source = chunks_path or config.processed_data_dir / "chunks.jsonl"
+    source = chunks_path or config.processed_data_dir / DEFAULT_SOURCE_NAME
     if not source.is_file():
-        raise FileNotFoundError(f"역사 청크 파일이 없습니다: {source}")
+        raise FileNotFoundError(
+            f"배포용 축소 청크 파일이 없습니다: {source}. "
+            "먼저 `uv run python -m scripts.create_supabase_subset`를 실행해 주세요."
+        )
     raw_url = _secret("SUPABASE_DB_URL")
     if not raw_url:
         raise ValueError("프로젝트 .env에 SUPABASE_DB_URL을 설정해 주세요.")
@@ -49,12 +53,14 @@ def build_index(chunks_path: Path | None = None) -> tuple[int, int]:
     inserted_or_updated = 0
     unchanged = 0
     processed = 0
+    selected_ids: set[str] = set()
 
     for chunks in _batches(source):
         prepared = [document_for_chunk(chunk) for chunk in chunks]
         docs = [item[0] for item in prepared]
         ids = [item[1] for item in prepared]
         hashes = [item[2] for item in prepared]
+        selected_ids.update(ids)
         changed_ids = [chunk_id for chunk_id, digest in zip(ids, hashes, strict=True)
                        if chunk_id in existing and existing[chunk_id] != digest]
         if changed_ids:
@@ -72,6 +78,11 @@ def build_index(chunks_path: Path | None = None) -> tuple[int, int]:
         processed += len(chunks)
         print(f"{processed}개 확인 · {inserted_or_updated}개 추가/갱신 · {unchanged}개 변경 없음", flush=True)
 
+    stale_ids = [chunk_id for chunk_id in existing if chunk_id not in selected_ids]
+    for offset in range(0, len(stale_ids), BATCH_SIZE):
+        index.store.delete(ids=stale_ids[offset : offset + BATCH_SIZE])
+    if stale_ids:
+        print(f"축소본에 없는 이전 청크 {len(stale_ids)}개 정리", flush=True)
     print(f"완료: {TABLE_NAME}에 {processed}개 청크 확인", flush=True)
     return inserted_or_updated, unchanged
 

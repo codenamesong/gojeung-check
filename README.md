@@ -8,14 +8,14 @@
 |---|---|---|
 | P0 프로젝트 골격 | uv 환경, 설정, Pydantic 스키마, LLM 경계 | 완료 |
 | P1 자료 변환 | 원문 51,146건, 청크 54,665개 | 완료 |
-| P2 검색 | Upstage 임베딩, Supabase pgvector 하이브리드 RRF, 시기 필터 | 전용 테이블·배치 색인 코드 구현; 원격 자료 적재 전 |
+| P2 검색 | Upstage 임베딩, Supabase pgvector 하이브리드 RRF, 시기 필터 | 연도·주제별 배포 축소본 10,071개 청크를 전용 테이블에 적재 |
 | P3~P5 판정 | 설정 중심 claim 추출, 핵심어 보조 검색, 근거 평가·안전장치, LangGraph, `check()` | 구현·단위 테스트 완료; 1932년 통역관 단건 점검에서 직제 근거 회수 확인 |
 | P6 평가 | dev 초안과 12건 확장셋, 6종 지표, `llm_only`·`rag`·`rag_filter` 비교 | 세 시스템 모두 dev 31건 3회 평가 완료(ED05·ED06은 검토 보류로 제외); 전문가 골드 검토와 새 holdout 최종 평가는 남음 |
 | P7 화면 | Streamlit 입력·전체 고증 요약·근거 카드·되묻기 | 전체 요약은 claim 판정만 집계하고, 근거 부족을 불가능으로 표현하지 않음 |
 
 `data/processed/chunks.jsonl`에는 날짜가 확인된 《일제침략하 한국36년사》와 《자료대한민국사》의 청크가 있습니다. 사용자가 제공한 날짜 미상 《신편 한국사》 개요와 1876년 강화도 조약 원문은 `data/raw/reference/`에 보관하며 현재 색인에서 제외합니다. 1910년은 8월부터, 1945년은 8월까지 포함합니다.
 
-한자 혼용 원문은 인용을 위해 그대로 보존합니다. 검색할 때만 제공된 역사 용어 시소러스의 한글 독음을 적용하고 한자 별칭도 검색합니다. 원문 속 한자 글자의 99.25%에 독음 대응이 있으며, 다의어는 최빈 독음이 틀릴 수 있습니다. 배포 검색은 Upstage 임베딩과 Supabase pgvector 하이브리드 검색을 사용하며, 로컬 E5 모델 파일은 필요하지 않습니다.
+한자 혼용 원문은 인용을 위해 그대로 보존합니다. 검색할 때만 제공된 역사 용어 시소러스의 한글 독음을 적용하고 한자 별칭도 검색합니다. 원문 속 한자 글자의 99.25%에 독음 대응이 있으며, 다의어는 최빈 독음이 틀릴 수 있습니다. 배포 검색은 Upstage 임베딩과 Supabase pgvector 하이브리드 검색을 사용하며, 로컬 E5 모델 파일은 필요하지 않습니다. Supabase에는 원본 54,665개 중 연도·주제별로 뽑은 10,071개 청크와 모든 당대 기록 69개를 올립니다. 각 원문 문서의 청크는 함께 보존하고, 출처나 날짜가 다른 문서는 합치지 않습니다.
 
 추가로 제공받은 [한국근현대인물자료](https://www.data.go.kr/data/15053626/fileData.do)는 범위 안의 날짜 명시 활동 49,697건(인물 13,953명)을 뽑아 별도 로컬 검색 DB에 저장했습니다. 인물 검색은 직업·활동 사례 후보만 기존 판정 흐름에 보태며, 특정 가상 인물이 실재했다고 단정하지 않습니다. [한국사연대기](https://www.data.go.kr/data/15155532/fileData.do)는 4,689개 구간 중 732개를 로컬 조사 목록으로 보관합니다. 본문에 특정 연도가 등장해도 사건일로 보지 않으므로 이 목록은 자동 판정 근거로 넣지 않았습니다. 두 원본 ZIP과 DB는 `.gitignore`에 따라 저장소에 커밋되지 않습니다. 자료별 이용 조건과 인덱싱 방식은 [추가 자료 확보 목록](docs/SOURCE_NEXT_BATCH.md), [명세](docs/SPEC.md)를 참고하세요.
 
@@ -32,13 +32,14 @@ uv sync
 Copy-Item .env.example .env
 # .env의 UPSTAGE_API_KEY= 오른쪽에 본인의 Upstage 키를 직접 입력
 # 고증 점검과 자료 질문 기능 모두 SUPABASE_DB_URL을 사용합니다.
-uv run python -m scripts.build_supabase_history_index  # Upstage 임베딩 API 비용이 발생합니다.
+uv run python -m scripts.create_supabase_subset  # 연도·주제별 배포용 축소본 생성
+uv run python -m scripts.build_supabase_history_index  # Upstage 임베딩 API 호출 후 Supabase 적재
 uv run python -m scripts.import_wikipedia  # 승인된 위키백과 문서 5건을 보조 자료로 갱신
 uv run python -m scripts.run_check "1923년 5월 진주에서 형평사 창립 소식을 듣는다."
 uv run streamlit run app.py
 ```
 
-`LLM_MODEL`의 기본값은 Upstage `solar-pro-4`입니다. 고증 점검의 임베딩은 Upstage `solar-embedding-2` 계열을 사용하고 벡터 저장소는 Supabase의 전용 `gojeung_history_chunks_v1` 테이블입니다. 기존 자료 질문용 테이블은 그대로 분리해 둡니다. 키는 로컬에서는 `.env`, 배포 앱에서는 Streamlit Secrets의 `UPSTAGE_API_KEY`와 `SUPABASE_DB_URL`로 읽습니다. API 키를 대화·코드·로그·Git에 넣지 마세요. 색인은 로컬의 `chunks.jsonl`에서 별도로 업로드합니다.
+`LLM_MODEL`의 기본값은 Upstage `solar-pro-4`입니다. 고증 점검의 임베딩은 Upstage `solar-embedding-2` 계열을 사용하고 벡터 저장소는 Supabase의 전용 `gojeung_history_chunks_v1` 테이블입니다. 기존 자료 질문용 테이블은 그대로 분리해 둡니다. 배포용 축소본은 각 연도·주제별 비율을 유지하는 결정적 표본이며 dev/holdout 골드 내용은 표본 선정에 사용하지 않습니다. 키는 로컬에서는 `.env`, 배포 앱에서는 Streamlit Secrets의 `UPSTAGE_API_KEY`와 `SUPABASE_DB_URL`로 읽습니다. API 키를 대화·코드·로그·Git에 넣지 마세요. 색인은 로컬의 `chunks.jsonl`에서 별도로 생성·업로드합니다. 재색인 완료 시 전용 테이블에서 축소본에 포함되지 않은 이전 청크를 제거합니다.
 
 Git에는 `.env.example`만 포함합니다. `.env`, API 키, 원본 ZIP, 처리 인덱스, 호출별 JSON 결과, holdout 골드는 `.gitignore`에서 제외합니다.
 
