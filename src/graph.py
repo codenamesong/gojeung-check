@@ -24,6 +24,7 @@ from src.search_plan import initial_candidates, expanded_candidates, shared_cand
 class PipelineState(TypedDict, total=False):
     synopsis: str
     period_hint: str | None
+    tool_context: str | None
     drafts: list[ClaimDraft]
     extraction_failed: bool
     period: Period
@@ -118,7 +119,7 @@ def build_graph(llm: LLMClient, index: Any, *, mode: str = "rag_filter"):
         if outside_scope(state["period"]):
             return {"drafts": [], "extraction_failed": False}
         try:
-            drafts = _twice(lambda: extract_claims(state["synopsis"], llm))
+            drafts = _twice(lambda: extract_claims(state["synopsis"], llm, state.get("tool_context")))
             failed = False
         except Exception:
             drafts = [ClaimDraft(

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import streamlit as st
 
-from src.api import check
+from src.api import check, _runtime
+from src.period_tool import PeriodToolReport, run_period_tool
 from src.rag_qa import render_qa_page
 from src.schemas import CheckResult, Claim
 
@@ -129,15 +130,26 @@ def main() -> None:
             render_qa_page()
             return
         try:
+            llm, index = _runtime()
             with st.spinner("원문을 검색하고 근거를 확인하는 중입니다..."):
-                result = check(synopsis, period_hint.strip() or None)
+                tool_report = run_period_tool(synopsis, llm)
+                result = check(
+                    synopsis, period_hint.strip() or None, llm=llm, index=index,
+                    tool_context=tool_report.context_for_model if tool_report else None,
+                )
         except Exception as exc:
             st.error(f"점검 중 오류가 발생했습니다: {exc}")
             render_qa_page()
             return
         st.session_state.result = result
+        st.session_state.tool_report = tool_report
     if "result" in st.session_state:
         render_result(st.session_state.result)
+        report: PeriodToolReport | None = st.session_state.get("tool_report")
+        if report:
+            st.markdown("**도구 호출**")
+            st.code(report.name, language=None)
+            st.write(report.result)
     st.divider()
     render_qa_page()
 

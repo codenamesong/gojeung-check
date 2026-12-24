@@ -13,6 +13,7 @@ from src.nodes.judge import Judgment
 
 def test_upstage_requires_key_in_project_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "unused-openai-key")
+    monkeypatch.delenv("UPSTAGE_API_KEY", raising=False)
     with patch("src.llm.dotenv_values", return_value={}), patch("src.llm.OpenAI") as client:
         with pytest.raises(RuntimeError, match="UPSTAGE_API_KEY"):
             UpstageLLM(model="solar-pro-4")
@@ -21,6 +22,7 @@ def test_upstage_requires_key_in_project_env(monkeypatch: pytest.MonkeyPatch) ->
 
 def test_upstage_uses_only_upstage_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("OPENAI_API_KEY", "unused-openai-key")
+    monkeypatch.delenv("UPSTAGE_API_KEY", raising=False)
     with patch("src.llm.dotenv_values", return_value={"UPSTAGE_API_KEY": "upstage-test-key"}), patch(
         "src.llm.OpenAI"
     ) as client:

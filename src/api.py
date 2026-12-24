@@ -31,6 +31,7 @@ def check(
     llm: LLMClient | None = None,
     index: Any | None = None,
     mode: str = "rag_filter",
+    tool_context: str | None = None,
 ) -> CheckResult:
     """한 시놉시스의 원자적 주장별 판정과 인용 근거를 반환한다."""
     if not synopsis.strip():
@@ -42,5 +43,5 @@ def check(
         runtime_llm, runtime_index = _runtime()
         llm = llm or runtime_llm
         index = index or runtime_index
-    state = build_graph(llm, index, mode=mode).invoke({"synopsis": synopsis, "period_hint": period_hint})
+    state = build_graph(llm, index, mode=mode).invoke({"synopsis": synopsis, "period_hint": period_hint, "tool_context": tool_context})
     return CheckResult.model_validate(state["result"])

@@ -29,11 +29,11 @@ class Extraction(BaseModel):
     claims: list[ExtractedClaim]
 
 
-def extract_claims(synopsis: str, llm: LLMClient) -> list[ClaimDraft]:
+def extract_claims(synopsis: str, llm: LLMClient, tool_context: str | None = None) -> list[ClaimDraft]:
     """LLM 구조화 결과를 받아 ID를 입력 순서대로 다시 부여한다."""
     if not synopsis.strip():
         raise ValueError("synopsis must not be empty")
-    result = llm.generate_structured(extraction_prompt(synopsis), Extraction)
+    result = llm.generate_structured(extraction_prompt(synopsis, tool_context), Extraction)
     unique: dict[tuple[str, bool], ExtractedClaim] = {}
     for claim in result.claims:
         key = (re.sub(r"[\s.!?]+", "", claim.text), claim.fictional_exempt)
