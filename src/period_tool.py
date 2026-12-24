@@ -14,6 +14,10 @@ class PeriodToolDecision(BaseModel):
     reason: str
 
 
+class ToolFeedback(BaseModel):
+    note: str
+
+
 class PeriodToolReport(BaseModel):
     name: str
     result: str
@@ -57,5 +61,9 @@ def run_period_tool(synopsis: str, llm: LLMClient) -> PeriodToolReport | None:
     context = (
         f"도구 check_period_scope를 호출함. 입력 날짜: {decision.date}. 반환값: {result}. "
         "이 결과를 참고하되 역사적 사실 판정은 검색 근거로만 하세요."
+    )
+    llm.generate_structured(
+        f"기간 확인 도구가 반환한 결과입니다. 다음 시놉시스 점검에 참고할 주의점을 한 문장으로 적으세요. {context}",
+        ToolFeedback,
     )
     return PeriodToolReport(name="check_period_scope", result=result, context_for_model=context)

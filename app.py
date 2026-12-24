@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import inspect
+
 import streamlit as st
 
 from src.api import check, _runtime
@@ -133,10 +135,10 @@ def main() -> None:
             llm, index = _runtime()
             with st.spinner("원문을 검색하고 근거를 확인하는 중입니다..."):
                 tool_report = run_period_tool(synopsis, llm)
-                result = check(
-                    synopsis, period_hint.strip() or None, llm=llm, index=index,
-                    tool_context=tool_report.context_for_model if tool_report else None,
-                )
+                check_args = {"llm": llm, "index": index}
+                if "tool_context" in inspect.signature(check).parameters:
+                    check_args["tool_context"] = tool_report.context_for_model if tool_report else None
+                result = check(synopsis, period_hint.strip() or None, **check_args)
         except Exception as exc:
             st.error(f"점검 중 오류가 발생했습니다: {exc}")
             render_qa_page()

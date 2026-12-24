@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from src.llm import LLMClient, ModelT
-from src.period_tool import PeriodToolDecision, check_period_scope, run_period_tool
+from src.period_tool import PeriodToolDecision, ToolFeedback, check_period_scope, run_period_tool
 
 
 class ToolLLM(LLMClient):
@@ -16,6 +16,8 @@ class ToolLLM(LLMClient):
         self.prompts.append(prompt)
         if schema is PeriodToolDecision:
             return PeriodToolDecision(call_tool=self.call_tool, date=self.date, reason="요청에 날짜 범위 확인이 있음")  # type: ignore[return-value]
+        if schema is ToolFeedback:
+            return ToolFeedback(note="범위 확인 결과를 받음")  # type: ignore[return-value]
         raise AssertionError(schema)
 
 
@@ -30,6 +32,7 @@ def test_model_can_choose_tool_and_receives_its_result() -> None:
     report = run_period_tool("1945년 9월이 자료 범위 안인지 확인해 줘", llm)
     assert report is not None and report.name == "check_period_scope"
     assert "범위 밖" in report.result
+    assert "반환값" in llm.prompts[1]
     assert "반환값" in report.context_for_model
 
 
