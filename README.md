@@ -84,7 +84,9 @@ Upstage의 G06·G28 오류와 [근거 분류·인용 수정 후 검증](eval/res
 
 코드 위치: [`src/period_tool.py`](src/period_tool.py), [`src/api.py`](src/api.py), [`src/graph.py`](src/graph.py), [`app.py`](app.py).
 
-도구 호출 화면: 공개 URL이 아직 확인되지 않아 캡처를 추가하지 못했습니다. 공개 배포 URL에서 실행 후 화면을 캡처해 여기에 추가해야 합니다.
+도구 호출 화면: [공개 앱](https://gojeung-check.streamlit.app/)에서 실행했습니다.
+
+![공개 앱의 도구 호출과 결과](images/tool-call-public.png)
 
 ## RAG 적용
 
