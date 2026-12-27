@@ -19,8 +19,13 @@ def _render_turn(turn: TutorTurn) -> None:
     st.markdown(turn.answer)
     if turn.sources:
         st.markdown("**참고 자료**")
+        seen_sources: set[tuple[str, str | None]] = set()
         for hit in turn.sources:
             source = hit.chunk
+            source_key = (source.title, source.url)
+            if source_key in seen_sources:
+                continue
+            seen_sources.add(source_key)
             label = f"{source.title} · {source.attribution or source.source_type}"
             if source.url:
                 st.markdown(f"- [{label}]({source.url})")

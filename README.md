@@ -31,6 +31,8 @@ Supabase `gojeung_history_chunks_v1`의 역사 자료를 사용합니다. 이번
 | 2 | 김마리아가 참여한 독립운동과 활동 내용을 알려 달라는 질문 | `search_history_sources` | 김마리아 기록의 항일운동 활동 내용 | 국가보훈부 API 원문 `ACHIVEMENT`, 운동계열 `국내항일` | 없음 |
 | 3 | 일제강점기 한국사 복습 계획을 3일 일정으로 짜 달라는 요청 | 없음 | - | - | 없음 |
 
+![공개 앱의 도구 호출과 검색 결과](images/tool-call-public.png)
+
 ### 핵심 개념
 
 - 답: 모델은 질문이 역사 사실을 확인해야 하는지 판단하고, 필요하면 검색어를 정합니다. 내 코드는 `src/history_tutor.py`의 `search_history_sources()`에서 시기 범위를 정해 Supabase 검색을 부르고 검색 결과를 답변 단계에 돌려줍니다. 검색 도구를 부르지 않는 요청에서는 Supabase 검색을 열지 않습니다. `app.py`는 답 아래에 도구 이름과 반환된 원문 청크를 표시합니다.
