@@ -14,6 +14,9 @@ from src.schemas import Chunk
 
 DEFAULT_TARGET = 10_000
 DEFAULT_OUTPUT_NAME = "chunks_supabase_10k.jsonl"
+ALWAYS_INCLUDE_ATTRIBUTIONS = {
+    "국가보훈부 공훈전자사료관, 이달의 독립운동가 정보",
+}
 
 
 def _batches(path: Path) -> Iterator[list[Chunk]]:
@@ -44,6 +47,8 @@ def _cell(chunks: list[Chunk]) -> tuple[str, str]:
 
 
 def _quotas(counts: dict[tuple[str, str], int], target: int) -> dict[tuple[str, str], int]:
+    if target <= 0:
+        return {key: 0 for key in counts}
     total = sum(counts.values())
     raw = {key: target * count / total for key, count in counts.items()}
     quotas = {key: min(counts[key], max(1, int(value))) for key, value in raw.items()}
@@ -88,7 +93,11 @@ def create_subset(
     fixed_docs = {
         doc_id: chunks
         for doc_id, chunks in documents.items()
-        if any(chunk.evidence_type == "direct_record" for chunk in chunks)
+        if any(
+            chunk.evidence_type == "direct_record"
+            or chunk.attribution in ALWAYS_INCLUDE_ATTRIBUTIONS
+            for chunk in chunks
+        )
     }
     selected: dict[str, list[Chunk]] = dict(fixed_docs)
     remaining_docs = {doc_id: chunks for doc_id, chunks in documents.items() if doc_id not in fixed_docs}
